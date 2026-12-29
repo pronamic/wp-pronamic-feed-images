@@ -4,7 +4,7 @@
  * Plugin URI: https://www.pronamic.eu/plugins/pronamic-feed-images/
  * Description: This plugin automatically adds the post thubmanil to the WordPress feeds, the image size can be easily configured.
  *
- * Version: 1.1.0
+ * Version: 1.1.1
  * Requires at least: 3.0
  * Requires PHP: 8.1
  *
@@ -84,7 +84,7 @@ class Pronamic_Feed_Images_Plugin {
 			add_action( 'rss_item', self::feed_item( ... ) );
 			add_action( 'rss2_item', self::feed_item( ... ) );
 			add_action( 'rdf_item', self::feed_item( ... ) );
-			add_action( 'atom_item', self::feed_item( ... ) );
+			add_action( 'atom_entry', self::atom_entry( ... ) );
 		}
 	}
 
@@ -189,6 +189,32 @@ class Pronamic_Feed_Images_Plugin {
 				printf(
 					'<enclosure url="%s" type="%s" />',
 					esc_attr( $url ),
+					esc_attr( $type )
+				);
+			}
+		}
+	}
+
+	/**
+	 * Atom entry.
+	 *
+	 * Atom has no `enclosure` element, but uses a `link` element with an `enclosure` relation.
+	 *
+	 * @link https://datatracker.ietf.org/doc/html/rfc4287#section-4.2.7.2
+	 */
+	public static function atom_entry() {
+		if ( has_post_thumbnail() ) {
+			$thumbnail_id = get_post_thumbnail_id();
+
+			$src = wp_get_attachment_image_src( $thumbnail_id, self::$feed_image_size );
+
+			if ( $src ) {
+				$url  = $src[0];
+				$type = get_post_mime_type( $thumbnail_id );
+
+				printf(
+					'<link rel="enclosure" href="%s" type="%s" />',
+					esc_url( $url ),
 					esc_attr( $type )
 				);
 			}
